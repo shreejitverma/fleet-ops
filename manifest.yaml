@@ -414,9 +414,9 @@
   default_branch: main
   path: ~/github/diagram-design
   kind: skill
-  toolchain: [node, python]
-  install: "none"
-  install_mechanism: "Sync-only mirror: not linked by ic-link and not installed as a Claude plugin, so no agent loads it from this clone yet. The skill package is skills/diagram-design; wiring it into the agents is a separate decision. Nothing to build for a fast-forward to be usable."
+  toolchain: [python@>=3.9]
+  install: "python3 scripts/test-mcp-server.py && python3 skills/diagram-design/scripts/self_check.py skills/diagram-design/assets/example-architecture.html"
+  install_mechanism: "Agent skill run straight from this clone, no build: ic-link points ~/.agents/skills/diagram-design at skills/diagram-design and mirrors it to every agent, and dotfiles-nix files/bin/ic-mcp registers its stdio MCP server (skills/diagram-design/scripts/mcp_server.py, check/render/export of an existing diagram) in every installed agent tool. The install command is the repo's own MCP server test plus the skill's self-check on its bundled example, so a fast-forward that breaks either fails the sync instead of reaching agents silently. Brand profiles live in ~/.diagram-design/profiles; any edit inside this clone (for example to references/style-guide.md) would dirty it and stop the ff-only sync."
   provides_bin: []
   aliases: {jump: cddd}
   sync: true
@@ -432,8 +432,8 @@
   path: ~/github/gods-eye-view
   kind: app
   toolchain: [node, npm]
-  install: "none"
-  install_mechanism: "Vite web app run by hand (npm install, then npm run dev). Dependencies are not reinstalled on sync, so run npm install after a sync before starting it. No PATH bin."
+  install: "npm ci --no-audit --no-fund && npm run build:panel"
+  install_mechanism: "Vite web app (npm run dev serves http://localhost:4173). The install keeps node_modules and the in-conversation panel build current after each fast-forward, because dotfiles-nix files/bin/ic-mcp registers the app's stdio MCP server (server/mcp/stdio.js --api-base http://localhost:4173, 33 data tools) in every installed agent tool and that server imports from node_modules; its tools answer only while the app runs. No PATH bin."
   provides_bin: []
   aliases: {jump: cdgev}
   sync: true
@@ -448,7 +448,7 @@
   kind: library
   toolchain: [cmake, bazel]
   install: "none"
-  install_mechanism: "Source mirror only: nothing is built on sync. No PATH bin."
+  install_mechanism: "Source mirror only: nothing is built on sync, and nothing may be (a build would dirty the clone and stop its ff-only sync). The dotfiles-nix or-tools skill solves through the ortools wheel and reads this clone's docs and samples (ortools/sat/docs, ortools/*/samples, examples/python) as local reference. No PATH bin."
   provides_bin: []
   aliases: {jump: cdort}
   sync: true
@@ -482,18 +482,33 @@
   provides_bin: [diskguard]
   aliases: {jump: cddg}
   sync: true
-  notes: "Keeps the disk of an agent-heavy Mac free: sweeps of agent worktrees, build artifacts and caches, plus MD5-verified archiving to Google Drive. Own repo, not a fork: sync-forks pulls main from origin and reinstalls, and never pushes."
+  notes: "Keeps the disk of an agent-heavy Mac free: sweeps of agent worktrees, build artifacts and caches, plus MD5-verified archiving to Google Drive. Own repo, not a fork: sync-forks pulls main from origin and reinstalls, and never pushes. Agents reach it through the dotfiles-nix diskguard skill."
 
 - name: ismet
   owner: shreejitverma
   is_fork: false
   default_branch: main
   path: ~/github/ismet
-  kind: library
+  kind: cli
   toolchain: [python@>=3.10, uv]
-  install: "none"
-  install_mechanism: "Python library; not installed as a tool on this Mac (no ismet on PATH). Nothing to rebuild on a pull."
-  provides_bin: []
+  install: "uv tool install --reinstall --editable ."
+  install_mechanism: "Editable uv tool from this clone: entry point ~/.local/bin/ismet, so a pull is live at once; the reinstall after a pull picks up dependency changes. Agents reach it through the dotfiles-nix ismet skill."
+  provides_bin: [ismet]
   aliases: {jump: cdism}
   sync: true
   notes: "International Stock Market Engine Tool: one typed, async interface to exchanges, brokers, and market-data providers. Own repo, not a fork: sync-forks pulls main from origin and never pushes."
+
+- name: colibri
+  owner: shreejitverma
+  is_fork: true
+  upstream: JustVugg/colibri
+  default_branch: main
+  path: ~/github/colibri
+  kind: app
+  toolchain: [c, python@>=3.10]
+  install: "python3 -m unittest c/tests/test_mcp_server.py"
+  install_mechanism: "Nothing is prebuilt: colibri builds the engine a model needs (Metal on Apple silicon) during its own setup, and refreshes a configured engine before every start, so a sync never has to. dotfiles-nix files/bin/ic-mcp registers its stdio MCP server (c/coli mcp: detect_hardware, recommend_models, install, start, stop, status, logs; standard-library Python) in every installed agent tool. The install command is the server's own offline test suite, so a fast-forward that breaks the server fails the sync. No PATH bin (make install is deliberately not run)."
+  provides_bin: []
+  aliases: {jump: cdcol}
+  sync: true
+  notes: "Hierarchical inference engine for large mixture-of-experts models: hot experts on the GPU, warm in RAM, cold streamed from NVMe; serves OpenAI- and Anthropic-compatible endpoints. Joined 2026-12-19 with no model downloaded: agents must ask before any download (tens of GB) through the MCP install tool. Run state lives in ~/Library/Application Support/colibri, outside the clone. GitHub Actions had never run on the fork as of 2026-12-19 (0 runs, no Pages site); its workflows are read-only CI except site.yml, which would attempt a Pages deploy."
