@@ -50,6 +50,7 @@ alias cdort='cd $HOME/github/google-or-tools'
 alias cdxa='cd $HOME/github/x-axi'
 alias cddg='cd $HOME/github/diskguard'
 alias cdism='cd $HOME/github/ismet'
+alias cdcol='cd $HOME/github/colibri'
 
 # --- fleet commands ---
 alias fleet-sync='sync-forks'

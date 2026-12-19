@@ -35,12 +35,13 @@ One line each, learned from the repos themselves, not their names.
 | pi-launcher | Signed, notarized macOS app that runs the bundled official Pi as `pi-signed` (firstmate's `pi-signed` harness); installed from `kunchenguid/tap`, never built from the clone. |
 | archify | Agent skill (parent `tt-a1i/archify`) that turns a description, Mermaid, or a traced repository into validated interactive HTML diagrams and one-page explainers; runs from the clone, linked into every agent by `ic-link`, no PATH bin. |
 | runner-up | Go CLI that runs GitHub Actions jobs on your own machines, one fresh container, VM, or account per job, through runner scale sets; built into `~/go/bin` by `bin/install-runner-up.sh`, and this Mac's coordinator runs cryozen's Apple-silicon macOS CI in fresh tart clones (see "runner-up coordinator" below). |
-| diagram-design | Agent skill (parent `cathrynlavery/diagram-design`) that draws editorial diagrams as one self-contained HTML + SVG file in 54 types; synced as a mirror only, not yet linked into any agent, no PATH bin. |
-| gods-eye-view | Vite web app (parent `bilawalsidhu/gods-eye-view`): a photorealistic 3D globe with live aircraft, ships, satellites, earthquakes, traffic, and public cameras; run by hand, no PATH bin. |
-| google-or-tools | Source mirror of Google's OR-Tools (parent `google/or-tools`); the fork's default branch is `stable`, so both layers sync `stable`; nothing is built. |
+| diagram-design | Agent skill (parent `cathrynlavery/diagram-design`) that draws editorial diagrams as one self-contained HTML + SVG file in 54 types; linked into every agent by `ic-link`, its MCP server registered by `ic-mcp`, and its install is the repo's MCP test plus a self-check; no PATH bin. |
+| gods-eye-view | Vite web app (parent `bilawalsidhu/gods-eye-view`): a photorealistic 3D globe with live aircraft, ships, satellites, earthquakes, traffic, and public cameras; its data MCP server is registered by `ic-mcp` and answers while `npm run dev` runs; no PATH bin. |
+| google-or-tools | Source mirror of Google's OR-Tools (parent `google/or-tools`); the fork's default branch is `stable`, so both layers sync `stable`; nothing is built, and the dotfiles-nix `or-tools` skill reads its docs and samples while the `ortools` wheel solves. |
 | x-axi | Own repo, not a fork: AXI CLI for X data and account actions; npm-linked, rebuilt by `sync-forks` after a pull from its own origin. |
-| diskguard | Own repo, not a fork: Python CLI that keeps an agent-heavy Mac's disk free; `uv tool` install from the clone, reinstalled after a pull, run by its own launchd agents. |
-| ismet | Own repo, not a fork: typed, async Python interface to exchanges, brokers, and market-data providers; library, nothing installed. |
+| diskguard | Own repo, not a fork: Python CLI that keeps an agent-heavy Mac's disk free; `uv tool` install from the clone, reinstalled after a pull, run by its own launchd agents, and taught to agents by the dotfiles-nix `diskguard` skill. |
+| ismet | Own repo, not a fork: typed, async Python interface to exchanges, brokers, and market-data providers; an editable `uv tool` from the clone (`ismet` on PATH), taught to agents by the dotfiles-nix `ismet` skill. |
+| colibri | Local inference engine for large mixture-of-experts models (parent `JustVugg/colibri`), Metal on Apple silicon; its MCP server (hardware check, model recommendation, install, start, stop) is registered by `ic-mcp`, the install is that server's offline tests, and no model is downloaded without asking. |
 
 ## Aliases
 
@@ -48,7 +49,7 @@ Generated into `aliases.zsh` by `gen-aliases.sh` from the manifest; sourced by
 `dotfiles-nix/files/zsh/ic-workflow.zsh` (interactive shells only). Never hand-edit
 `aliases.zsh`; edit the manifest's `aliases:` fields and re-run `gen-aliases.sh`.
 
-Jump aliases: `cdlav cdfm cdnm cdaxi cdcda cdgha cdap cdbm cdta cdqa cdth cdsp cdtbc cdjr cdpz cdob cdsb cdpb cddot cdgnhf cdwh cdca cdacp cdpil cdarch cdru cddd cdgev cdort cdxa cddg cdism`.
+Jump aliases: `cdlav cdfm cdnm cdaxi cdcda cdgha cdap cdbm cdta cdqa cdth cdsp cdtbc cdjr cdpz cdob cdsb cdpb cddot cdgnhf cdwh cdca cdacp cdpil cdarch cdru cddd cdgev cdort cdxa cddg cdism cdcol`.
 Run aliases (only defined when the binary exists): `lav gha ap jr` new, plus the pre-existing `nm cda ta qa th gn` from ic-workflow.zsh (`nm` deliberately shadows `/usr/bin/nm`).
 Fleet commands: `fleet-sync`, `fleet-sync-dry`, `fleet-doctor`, `fleet-status`, `fleet-cd`.
 `fleet-doctor` (`./doctor.sh`) also checks that `grok` on PATH is xAI Grok Build (not Homebrew's unrelated regex tool of the same name), that the only copy is `~/.local/bin/grok` (the official installer; a second npm copy is a FAIL), and that `~/.grok/AGENTS.md` is the separate personal-layer file from `~/github/agents/GROK.md`, not Claude's `~/AGENTS.md`.
