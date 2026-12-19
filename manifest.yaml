@@ -402,3 +402,20 @@
   aliases: {jump: cdru}
   sync: true
   notes: "Self-hosted GitHub Actions runners on your own machines through runner scale sets: one coordinator starts a one-job runner per job in a fresh place, stores no token, and asks gh auth token per session. The coordinator agent, setup and pool sizing, the ci-tahoe image bake, the CRYOZEN_MACOS_RUNNER kill switch, the update path, health checks, and the tart tap are documented in README.md section 'runner-up coordinator'; this note keeps only history. Coordinator on this Mac since 2026-11-06, serving only cryozenai/cryozen's two Apple-silicon macos-latest jobs; release, Intel-mac and Windows jobs stay hosted (an Apple-silicon Mac cannot run them). First end-to-end run 2026-11-06 (cryozenai/cryozen#178, run 42218608707): Test 545 s and Packaging smoke 143 s, both green; the suite itself ran faster than hosted (392 s vs 416 s) and the overhead is per-job setup-python/setup-node downloads plus first-run cache saves; runner-up usage peaks about 4 cores and 5 GB. GitHub Actions is disabled on the fork (2026-11-06): upstream release.yml runs release-please on push to main and would open release PRs on the mirror, and update-vendor-hash.yml pushes to PR branches."
+
+# --- Added 2026-12-19 ---
+
+- name: diagram-design
+  owner: shreejitverma
+  is_fork: true
+  upstream: cathrynlavery/diagram-design
+  default_branch: main
+  path: ~/github/diagram-design
+  kind: skill
+  toolchain: [node, python]
+  install: "none"
+  install_mechanism: "Sync-only mirror: not linked by ic-link and not installed as a Claude plugin, so no agent loads it from this clone yet. The skill package is skills/diagram-design; wiring it into the agents is a separate decision. Nothing to build for a fast-forward to be usable."
+  provides_bin: []
+  aliases: {jump: cddd}
+  sync: true
+  notes: "Editorial diagram agent skill: one self-contained HTML + SVG file per diagram, 54 types, brand-styled. The clone was taken from the parent directly; on 2026-12-19 its remotes were rewired to the fleet layout (origin = shreejitverma fork, upstream = parent). GitHub Actions is disabled on the fork (2026-12-19): upstream auto-bump.yml pushes a version-bump commit to main on every push to main, which would diverge the mirror, and pages.yml would deploy the gallery from the fork."
