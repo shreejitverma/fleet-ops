@@ -23,3 +23,5 @@ pi-launcher
 archify
 runner-up
 diagram-design
+gods-eye-view
+google-or-tools

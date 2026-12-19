@@ -45,6 +45,11 @@ alias cdpil='cd $HOME/github/pi-launcher'
 alias cdarch='cd $HOME/github/archify'
 alias cdru='cd $HOME/github/runner-up'
 alias cddd='cd $HOME/github/diagram-design'
+alias cdgev='cd $HOME/github/gods-eye-view'
+alias cdort='cd $HOME/github/google-or-tools'
+alias cdxa='cd $HOME/github/x-axi'
+alias cddg='cd $HOME/github/diskguard'
+alias cdism='cd $HOME/github/ismet'
 
 # --- fleet commands ---
 alias fleet-sync='sync-forks'

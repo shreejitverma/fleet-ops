@@ -36,6 +36,11 @@ One line each, learned from the repos themselves, not their names.
 | archify | Agent skill (parent `tt-a1i/archify`) that turns a description, Mermaid, or a traced repository into validated interactive HTML diagrams and one-page explainers; runs from the clone, linked into every agent by `ic-link`, no PATH bin. |
 | runner-up | Go CLI that runs GitHub Actions jobs on your own machines, one fresh container, VM, or account per job, through runner scale sets; built into `~/go/bin` by `bin/install-runner-up.sh`, and this Mac's coordinator runs cryozen's Apple-silicon macOS CI in fresh tart clones (see "runner-up coordinator" below). |
 | diagram-design | Agent skill (parent `cathrynlavery/diagram-design`) that draws editorial diagrams as one self-contained HTML + SVG file in 54 types; synced as a mirror only, not yet linked into any agent, no PATH bin. |
+| gods-eye-view | Vite web app (parent `bilawalsidhu/gods-eye-view`): a photorealistic 3D globe with live aircraft, ships, satellites, earthquakes, traffic, and public cameras; run by hand, no PATH bin. |
+| google-or-tools | Source mirror of Google's OR-Tools (parent `google/or-tools`); the fork's default branch is `stable`, so both layers sync `stable`; nothing is built. |
+| x-axi | Own repo, not a fork: AXI CLI for X data and account actions; npm-linked, rebuilt by `sync-forks` after a pull from its own origin. |
+| diskguard | Own repo, not a fork: Python CLI that keeps an agent-heavy Mac's disk free; `uv tool` install from the clone, reinstalled after a pull, run by its own launchd agents. |
+| ismet | Own repo, not a fork: typed, async Python interface to exchanges, brokers, and market-data providers; library, nothing installed. |
 
 ## Aliases
 
@@ -43,7 +48,7 @@ Generated into `aliases.zsh` by `gen-aliases.sh` from the manifest; sourced by
 `dotfiles-nix/files/zsh/ic-workflow.zsh` (interactive shells only). Never hand-edit
 `aliases.zsh`; edit the manifest's `aliases:` fields and re-run `gen-aliases.sh`.
 
-Jump aliases: `cdlav cdfm cdnm cdaxi cdcda cdgha cdap cdbm cdta cdqa cdth cdsp cdtbc cdjr cdpz cdob cdsb cdpb cddot cdgnhf cdwh cdca cdacp cdpil cdarch cdru cddd`.
+Jump aliases: `cdlav cdfm cdnm cdaxi cdcda cdgha cdap cdbm cdta cdqa cdth cdsp cdtbc cdjr cdpz cdob cdsb cdpb cddot cdgnhf cdwh cdca cdacp cdpil cdarch cdru cddd cdgev cdort cdxa cddg cdism`.
 Run aliases (only defined when the binary exists): `lav gha ap jr` new, plus the pre-existing `nm cda ta qa th gn` from ic-workflow.zsh (`nm` deliberately shadows `/usr/bin/nm`).
 Fleet commands: `fleet-sync`, `fleet-sync-dry`, `fleet-doctor`, `fleet-status`, `fleet-cd`.
 `fleet-doctor` (`./doctor.sh`) also checks that `grok` on PATH is xAI Grok Build (not Homebrew's unrelated regex tool of the same name), that the only copy is `~/.local/bin/grok` (the official installer; a second npm copy is a FAIL), and that `~/.grok/AGENTS.md` is the separate personal-layer file from `~/github/agents/GROK.md`, not Claude's `~/AGENTS.md`.
@@ -54,7 +59,10 @@ Grok is vendor-installed, not a fleet fork; a missing binary is a warning, not a
 Two layers, no duplicates, forks stay pristine mirrors:
 
 1. Local: `dotfiles-nix/files/bin/sync-forks` (manifest-driven) runs daily at 10:00 via the home-manager launchd agent `org.nix-community.home.sync-forks`, with `RunAtLoad` so a run missed while asleep fires on wake. Per repo it: re-asserts identity (strips local `user.email`/`user.name` overrides; a wrong resolved identity fails the repo); skips dirty trees, in-progress rebases/merges, and non-default branches; fetches and verifies `upstream/<branch>` exists; fast-forwards only (`--ff-only`); reports DIVERGED forks and never merges, rebases, or server-syncs them; calls `gh repo sync -b <branch>` server-side only when the fork has no local-only commits; pushes the default branch (normal push); re-runs the manifest `install` command when the repo updated, and a failed reinstall counts as a failure. Failures notify via macOS notification; success is silent.
-2. Server-side (works with the Mac off): the public `shreejitverma/fleet-ops` repo runs `.github/workflows/fleet-sync.yml` daily at 14:00 UTC, looping `repos.txt` (mirrored from this manifest's `sync: true` list) with `gh repo sync` via `bin/fleet-sync-remote.sh`. One repo's failure is printed and the loop continues. Per-fork workflow files were deliberately rejected: a workflow commit on a fork's default branch permanently diverges it, breaking ff-only sync. Needs the `FLEET_SYNC_TOKEN` secret (fine-grained PAT, Contents read-write and Workflows read-write, on every sync:true repo including ones added later). A fork missing from the token's repository list fails with HTTP 403 and turns every run red while the local layer still syncs it, so `doctor.sh` reads the last completed run through `bin/fleet-sync-last-run.sh` and FAILs when it failed, timed out, or did not start, naming each repo it could not sync. Pull requests and pushes to main run `.github/workflows/ci.yml`, which shellchecks every fleet shell script and executes the hermetic scripts under `tests/`. That workflow is what makes a pull request report a check; `fleet-sync.yml` does not run on pull requests.
+2. Server-side (works with the Mac off): the public `shreejitverma/fleet-ops` repo runs `.github/workflows/fleet-sync.yml` daily at 14:00 UTC, looping `repos.txt` (mirrored from this manifest's `sync: true` forks) with `gh repo sync` via `bin/fleet-sync-remote.sh`. One repo's failure is printed and the loop continues. Per-fork workflow files were deliberately rejected: a workflow commit on a fork's default branch permanently diverges it, breaking ff-only sync. Needs the `FLEET_SYNC_TOKEN` secret (fine-grained PAT, Contents read-write and Workflows read-write, on every sync:true repo including ones added later). A fork missing from the token's repository list fails with HTTP 403 and turns every run red while the local layer still syncs it, so `doctor.sh` reads the last completed run through `bin/fleet-sync-last-run.sh` and FAILs when it failed, timed out, or did not start, naming each repo it could not sync. Pull requests and pushes to main run `.github/workflows/ci.yml`, which shellchecks every fleet shell script and executes the hermetic scripts under `tests/`. That workflow is what makes a pull request report a check; `fleet-sync.yml` does not run on pull requests.
+
+Own repos (`is_fork: false`, currently `x-axi`, `diskguard`, and `ismet`) have no parent, so only the local layer touches them: `sync-forks` fast-forwards the local default branch from `origin` with the same skips and re-runs the install command, and never pushes or calls `gh repo sync`.
+They are left out of `repos.txt`, and `doctor.sh` compares `repos.txt` with the manifest's `sync: true` forks only.
 
 `dotfiles-nix` itself is `sync: false`: it carries fork-specific commits and syncs from upstream via deliberate merge-commit PRs (see its CLAUDE.md); ff-only can never apply to it.
 `firstmate` is `sync: false` for the same reason since 2026-09-19: its fork carries fork-specific commits that are not contributed to the parent, so parent updates arrive through a deliberate sync-upstream merge PR on the fork.
@@ -102,11 +110,11 @@ macOS minutes bill at ten times Linux minutes on that private repository, and th
 
 ## Add a repo to the fleet
 
-1. Fork it under `shreejitverma` and clone to `~/github/<name>`.
-2. Add a manifest entry (copy an existing one; set `upstream`, `default_branch`, `install`, `provides_bin`, `aliases`).
-3. Regenerate the server-side list: `awk '/^- name:/ {name=$3} /^  sync: true/ {print name}' manifest.yaml > repos.txt`.
+1. Fork it under `shreejitverma` and clone to `~/github/<name>` (`origin` the fork, `upstream` the parent). For one of your own repos, clone it with `origin` only.
+2. Add a manifest entry (copy an existing one; set `upstream`, `default_branch`, `install`, `provides_bin`, `aliases`). For your own repo, set `is_fork: false` and leave out `upstream`.
+3. Regenerate the server-side list (forks only): `awk 'function f() { if (n != "" && s == "true" && k != "false") print n } /^- name:/ { f(); n = $3; s = ""; k = "true" } /^  sync:/ { s = $2 } /^  is_fork:/ { k = $2 } END { f() }' manifest.yaml > repos.txt`.
 4. Run `./gen-aliases.sh`, then `./bootstrap.sh`, then `./doctor.sh`, and ship the change (this directory is the fleet-ops repo).
-5. If the entry is `sync: true`, add the fork to the `FLEET_SYNC_TOKEN` token's repository list (GitHub, Settings, Developer settings, Fine-grained tokens; a manual edit, there is no API), then run `gh workflow run fleet-sync.yml -R shreejitverma/fleet-ops` and confirm the run prints `ok` for it. Skipping this fails every server-side run with HTTP 403 from the day the change merges.
+5. If the entry is a `sync: true` fork, add the fork to the `FLEET_SYNC_TOKEN` token's repository list (GitHub, Settings, Developer settings, Fine-grained tokens; a manual edit, there is no API), then run `gh workflow run fleet-sync.yml -R shreejitverma/fleet-ops` and confirm the run prints `ok` for it. Skipping this fails every server-side run with HTTP 403 from the day the change merges.
 
 This directory IS the `shreejitverma/fleet-ops` repo: manifest, scripts, identity files, and the server-side workflow are all version-controlled together. `logs/` and backups stay untracked.
 The repository is public, and that is safe by construction, so keep it that way only while these hold:
