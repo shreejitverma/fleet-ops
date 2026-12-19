@@ -139,7 +139,7 @@ On a fresh machine, apply the dotfiles-nix rebuild (nix plus the base toolchain)
 
 - Identity: restore `~/.gitconfig.bak.<ts>` over `~/.gitconfig` (re-adds the stale stevens.edu email; not recommended).
 - dotfiles-nix changes (git config includeIf + github.user, daily sync schedule, manifest-driven sync-forks, aliases hook): `git log` in `~/github/dotfiles-nix`, revert the fleet commits, rebuild.
-- Installed CLIs: `npm -g unlink autopreso justroll` (the others predate the fleet).
+- Installed CLIs: `npm -g unlink autopreso justroll` and `uv tool uninstall ismet` (the others predate the fleet).
 - This directory: `rm -rf ~/github/.fleet` (nothing else references it except the includeIf, which degrades gracefully - git ignores a missing include file).
 
 ## Decisions on record

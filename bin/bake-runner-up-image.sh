@@ -38,7 +38,7 @@ command -v tart >/dev/null || {
   exit 1
 }
 
-vm_exists() { tart list --format json | grep -q "\"Name\" *: *\"$1\""; }
+vm_exists() { grep -q "\"Name\" *: *\"$1\"" < <(tart list --format json); }
 
 cleanup() {
   tart stop "$NEXT" >/dev/null 2>&1 || true
@@ -68,7 +68,7 @@ fi
 
 tart exec "$NEXT" sudo -n networksetup -setdnsservers Ethernet "${DNS_SERVERS[@]}"
 tart exec "$NEXT" sudo -n dscacheutil -flushcache
-if ! tart exec "$NEXT" dscacheutil -q host -a name broker.actions.githubusercontent.com | grep -q '^name:'; then
+if ! grep -q '^name:' < <(tart exec "$NEXT" dscacheutil -q host -a name broker.actions.githubusercontent.com); then
   echo "the guest still cannot resolve broker.actions.githubusercontent.com" >&2
   exit 1
 fi

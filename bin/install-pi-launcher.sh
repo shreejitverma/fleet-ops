@@ -100,12 +100,12 @@ else
   bad "code signature invalid: $app"
 fi
 sig=$(codesign -dv "$app" 2>&1)
-if printf '%s\n' "$sig" | grep -qx "TeamIdentifier=$TEAM_ID"; then
+if grep -qx "TeamIdentifier=$TEAM_ID" <<<"$sig"; then
   ok "signed by Team $TEAM_ID"
 else
   bad "not signed by Team $TEAM_ID: $(printf '%s\n' "$sig" | grep '^TeamIdentifier=' || echo 'no TeamIdentifier')"
 fi
-if printf '%s\n' "$sig" | grep -qx "Identifier=$BUNDLE_ID"; then
+if grep -qx "Identifier=$BUNDLE_ID" <<<"$sig"; then
   ok "bundle id $BUNDLE_ID"
 else
   bad "bundle id is not $BUNDLE_ID: $(printf '%s\n' "$sig" | grep '^Identifier=' || echo 'none')"

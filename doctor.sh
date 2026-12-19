@@ -188,11 +188,11 @@ if [ -n "$last_log" ]; then
   done_line=$(grep "===== done" "$last_log" | tail -1)
   if [ -z "$done_line" ]; then
     warn "last sync log has no completion line ($last_log)"
-  elif echo "$done_line" | grep -q "failed:\[ \]"; then
+  elif grep -q "failed:\[ \]" <<<"$done_line"; then
     ok "last sync run clean: $(basename "$last_log")"
-    echo "$done_line" | grep -q "diverged:\[ \]" || warn "diverged forks present: see $last_log"
-    if echo "$done_line" | grep -q "manual:\["; then
-      echo "$done_line" | grep -q "manual:\[ \]" \
+    grep -q "diverged:\[ \]" <<<"$done_line" || warn "diverged forks present: see $last_log"
+    if grep -q "manual:\[" <<<"$done_line"; then
+      grep -q "manual:\[ \]" <<<"$done_line" \
         || warn "sync:false forks are behind upstream: see $last_log"
     fi
   else
