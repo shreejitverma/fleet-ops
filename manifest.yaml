@@ -7,6 +7,8 @@
 #   provides_bin: executables expected on PATH after install (empirically verified).
 #   install_mechanism: how the bin reaches PATH today (kind: plugin or skill: how the agents load it).
 #   sync: include in daily upstream sync (ff-only policy; diverged forks are logged, never merged).
+#   push_remote: the remote sync-forks pushes a fork's fast-forward to (default origin); set it when origin is the
+#     parent on purpose, such as a clone that opens pull requests upstream through no-mistakes.
 #   is_fork: false marks the owner's own repo (no upstream:): sync-forks pulls it from origin, never pushes it,
 #     and it stays out of repos.txt, since the server-side layer only syncs forks. Absent means a fork.
 
@@ -157,8 +159,9 @@
   install_mechanism: "npm-link into /opt/homebrew/lib/node_modules"
   provides_bin: [quota-axi]
   aliases: {jump: cdqa, run: qa}
+  push_remote: fork
   sync: true
-  notes: "LLM subscription quota CLI. Ships Claude skill. Already in sync-forks."
+  notes: "LLM subscription quota CLI. Ships Claude skill. Already in sync-forks. The clone's origin is the parent (kunchenguid/quota-axi) on purpose: no-mistakes opens pull requests against origin, which carries the owner's upstream PR kunchenguid/quota-axi#411. The owner cannot push to the parent, so sync-forks publishes fast-forwards to the fork remote (push_remote: fork, https://github.com/shreejitverma/quota-axi.git); before 2026-12-19 every quota-axi update failed the sync with push to origin FAILED."
 
 - name: treehouse
   owner: shreejitverma
