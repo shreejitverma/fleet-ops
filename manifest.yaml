@@ -7,6 +7,8 @@
 #   provides_bin: executables expected on PATH after install (empirically verified).
 #   install_mechanism: how the bin reaches PATH today (kind: plugin or skill: how the agents load it).
 #   sync: include in daily upstream sync (ff-only policy; diverged forks are logged, never merged).
+#   is_fork: false marks the owner's own repo (no upstream:): sync-forks pulls it from origin, never pushes it,
+#     and it stays out of repos.txt, since the server-side layer only syncs forks. Absent means a fork.
 
 - name: lavish-axi
   owner: shreejitverma
@@ -419,3 +421,79 @@
   aliases: {jump: cddd}
   sync: true
   notes: "Editorial diagram agent skill: one self-contained HTML + SVG file per diagram, 54 types, brand-styled. The clone was taken from the parent directly; on 2026-12-19 its remotes were rewired to the fleet layout (origin = shreejitverma fork, upstream = parent). GitHub Actions is disabled on the fork (2026-12-19): upstream auto-bump.yml pushes a version-bump commit to main on every push to main, which would diverge the mirror, and pages.yml would deploy the gallery from the fork."
+
+# --- Added 2026-12-19 (second batch) ---
+
+- name: gods-eye-view
+  owner: shreejitverma
+  is_fork: true
+  upstream: bilawalsidhu/gods-eye-view
+  default_branch: main
+  path: ~/github/gods-eye-view
+  kind: app
+  toolchain: [node, npm]
+  install: "none"
+  install_mechanism: "Vite web app run by hand (npm install, then npm run dev). Dependencies are not reinstalled on sync, so run npm install after a sync before starting it. No PATH bin."
+  provides_bin: []
+  aliases: {jump: cdgev}
+  sync: true
+  notes: "Photorealistic 3D globe with live aircraft, ships, satellites, earthquakes, traffic, and public cameras. On 2026-12-19 the fork was 7489 commits behind its parent (git rev-list) with no local-only commits, so the first sync is a plain fast-forward. GitHub Actions stays enabled on the fork: its only workflow, ci.yml, runs with contents: read and commits nothing, so it cannot diverge the mirror."
+
+- name: google-or-tools
+  owner: shreejitverma
+  is_fork: true
+  upstream: google/or-tools
+  default_branch: stable
+  path: ~/github/google-or-tools
+  kind: library
+  toolchain: [cmake, bazel]
+  install: "none"
+  install_mechanism: "Source mirror only: nothing is built on sync. No PATH bin."
+  provides_bin: []
+  aliases: {jump: cdort}
+  sync: true
+  notes: "Google's operations research suite (CP-SAT, routing, linear solvers). The fork's default branch is stable, while the parent's default is main: both sync layers follow the fork's stable from upstream/stable, and the fork's main is left alone. The clone holds about 1.3 GB of history. GitHub Actions stays enabled on the fork: on 2026-12-19 no parent workflow ran on a push to stable (they target main, v99bugfix, rc, or manual dispatch)."
+
+# --- Own repos (is_fork: false): pulled from origin by sync-forks, never pushed, not in repos.txt ---
+
+- name: x-axi
+  owner: shreejitverma
+  is_fork: false
+  default_branch: main
+  path: ~/github/x-axi
+  kind: cli
+  toolchain: [node@>=22.12, pnpm@11.9.0]
+  install: "pnpm install --frozen-lockfile && pnpm run build"
+  install_mechanism: "npm-link: /opt/homebrew/lib/node_modules/x-axi -> repo; build is live immediately"
+  provides_bin: [x-axi]
+  aliases: {jump: cdxa}
+  sync: true
+  notes: "AXI CLI for reading X data and managing the X account; ships the x-axi skill, linked by ic-link. Own repo, not a fork: sync-forks pulls main from origin and rebuilds, and never pushes."
+
+- name: diskguard
+  owner: shreejitverma
+  is_fork: false
+  default_branch: main
+  path: ~/github/diskguard
+  kind: cli
+  toolchain: [python@>=3.12, uv]
+  install: "uv tool install --reinstall ."
+  install_mechanism: "uv tool installed from the clone directory (not editable): entry point ~/.local/bin/diskguard. Its launchd agents (com.diskguard.daily, .watch, .chrome) run that entry point, so the reinstall after a pull is what puts a change into effect."
+  provides_bin: [diskguard]
+  aliases: {jump: cddg}
+  sync: true
+  notes: "Keeps the disk of an agent-heavy Mac free: sweeps of agent worktrees, build artifacts and caches, plus MD5-verified archiving to Google Drive. Own repo, not a fork: sync-forks pulls main from origin and reinstalls, and never pushes."
+
+- name: ismet
+  owner: shreejitverma
+  is_fork: false
+  default_branch: main
+  path: ~/github/ismet
+  kind: library
+  toolchain: [python@>=3.10, uv]
+  install: "none"
+  install_mechanism: "Python library; not installed as a tool on this Mac (no ismet on PATH). Nothing to rebuild on a pull."
+  provides_bin: []
+  aliases: {jump: cdism}
+  sync: true
+  notes: "International Stock Market Engine Tool: one typed, async interface to exchanges, brokers, and market-data providers. Own repo, not a fork: sync-forks pulls main from origin and never pushes."

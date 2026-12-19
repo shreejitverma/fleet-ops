@@ -2,13 +2,14 @@
 # doctor.sh: read-only health check for the fleet. Exits non-zero on any FAIL.
 # Complements dotfiles-nix's ic-doctor (toolchain-wide); this one is
 # manifest-driven and covers exactly the fleet contract:
-#   repos present + on default branch + correct remotes
+#   repos present + on default branch + correct remotes (an is_fork: false own
+#     repo has only origin; an upstream remote on one is a warn)
 #   identity resolves to Shreejit Verma <shreejitverma@gmail.com> everywhere
 #   no local user.email/user.name overrides
 #   every provides_bin resolves on PATH, duplicate copies on PATH are flagged
 #     (and npm links point at the clones)
 #   no alias/binary collisions from aliases.zsh
-#   repos.txt matches the manifest's sync: true list (server-side drift)
+#   repos.txt matches the manifest's sync: true forks (server-side drift)
 #   server-side sync: the last completed fleet-sync run succeeded, recently
 #     (bin/fleet-sync-last-run.sh; failure, timed_out, startup_failure FAIL;
 #     unreachable GitHub is a warn)
@@ -41,10 +42,11 @@ bad()  { printf '  FAIL  %s\n' "$*"; fail=1; }
 entries() {
   awk '
     function flush() {
-      if (name != "") printf "%s|%s|%s|%s|%s\n", name, branch, upstream, kind, bins
-      name = ""; branch = "main"; upstream = ""; kind = ""; bins = ""
+      if (name != "") printf "%s|%s|%s|%s|%s|%s\n", name, branch, upstream, kind, fork, bins
+      name = ""; branch = "main"; upstream = ""; kind = ""; fork = "true"; bins = ""
     }
     /^- name:/           { flush(); name = $3 }
+    /^  is_fork:/        { fork = $2 }
     /^  default_branch:/ { branch = $2 }
     /^  upstream:/       { upstream = $2 }
     /^  kind:/           { kind = $2 }
@@ -56,7 +58,7 @@ entries() {
 }
 
 echo "== repos, remotes, identity =="
-while IFS='|' read -r name branch upstream kind bins; do
+while IFS='|' read -r name branch upstream kind fork bins; do
   d="$GH_ROOT/$name"
   if [ ! -d "$d/.git" ]; then bad "$name: not cloned at $d"; continue; fi
 
@@ -64,15 +66,27 @@ while IFS='|' read -r name branch upstream kind bins; do
   if [ "$head" = "$branch" ]; then ok "$name: on $branch"; else warn "$name: on $head (default $branch)"; fi
 
   o=$(git -C "$d" remote get-url origin 2>/dev/null || echo "")
-  case "$o" in
-    *github.com[:/]shreejitverma/"$name"*) ok "$name: origin is the fork" ;;
-    *) bad "$name: origin is '$o'" ;;
-  esac
   u=$(git -C "$d" remote get-url upstream 2>/dev/null || echo "")
-  case "$u" in
-    *github.com[:/]"${upstream%%/*}"/"${upstream##*/}"*) ok "$name: upstream is $upstream" ;;
-    *) bad "$name: upstream is '$u', manifest says $upstream" ;;
-  esac
+  if [ "$fork" = "false" ]; then
+    # The owner's own repo: sync-forks pulls it from origin, so there is no
+    # parent to check, and an upstream remote would mean the manifest is wrong.
+    case "$o" in
+      *github.com[:/]shreejitverma/"$name"*) ok "$name: origin is the own repo" ;;
+      *) bad "$name: origin is '$o'" ;;
+    esac
+    if [ -n "$u" ]; then
+      warn "$name: own repo has an upstream remote ('$u'); is it a fork (is_fork)?"
+    fi
+  else
+    case "$o" in
+      *github.com[:/]shreejitverma/"$name"*) ok "$name: origin is the fork" ;;
+      *) bad "$name: origin is '$o'" ;;
+    esac
+    case "$u" in
+      *github.com[:/]"${upstream%%/*}"/"${upstream##*/}"*) ok "$name: upstream is $upstream" ;;
+      *) bad "$name: upstream is '$u', manifest says $upstream" ;;
+    esac
+  fi
 
   a=$(git -C "$d" var GIT_AUTHOR_IDENT 2>/dev/null | sed 's/ [0-9][0-9]* [+-][0-9]*$//')
   c=$(git -C "$d" var GIT_COMMITTER_IDENT 2>/dev/null | sed 's/ [0-9][0-9]* [+-][0-9]*$//')
@@ -90,7 +104,7 @@ while IFS='|' read -r name branch upstream kind bins; do
 done < <(entries)
 
 echo "== binaries on PATH =="
-while IFS='|' read -r name branch upstream kind bins; do
+while IFS='|' read -r name branch upstream kind fork bins; do
   for b in $bins; do
     p=$(command -v "$b" 2>/dev/null || echo "")
     if [ -z "$p" ]; then bad "$b: not on PATH"; continue; fi
@@ -132,10 +146,18 @@ fi
 
 echo "== server-side list drift =="
 if [ -f "$FLEET_DIR/repos.txt" ]; then
-  want=$(awk '/^- name:/ {name=$3} /^  sync: true/ {print name}' "$MANIFEST")
+  # Only forks: the server-side layer runs gh repo sync, which has no parent
+  # to sync an own repo (is_fork: false) from.
+  want=$(awk '
+    function flush() { if (name != "" && sync == "true" && fork != "false") print name }
+    /^- name:/    { flush(); name = $3; sync = ""; fork = "true" }
+    /^  sync:/    { sync = $2 }
+    /^  is_fork:/ { fork = $2 }
+    END           { flush() }
+  ' "$MANIFEST")
   have=$(grep -v '^#' "$FLEET_DIR/repos.txt" | grep -v '^$')
   if [ "$want" = "$have" ]; then
-    ok "repos.txt matches the manifest's sync: true list"
+    ok "repos.txt matches the manifest's sync: true forks"
   else
     bad "repos.txt drifted from the manifest - regenerate it (see README)"
   fi
@@ -244,7 +266,7 @@ else
   warn "timeout not on PATH (brew install coreutils); smoke tests run without a 10s limit"
   run_limited() { "$@"; }
 fi
-while IFS='|' read -r name branch upstream kind bins; do
+while IFS='|' read -r name branch upstream kind fork bins; do
   # Only kind: cli binaries answer --version/--help. Running arbitrary
   # utility scripts (dotfiles' up, sync-forks, note, ...) with junk args
   # EXECUTES them - never smoke-test anything but real CLIs.

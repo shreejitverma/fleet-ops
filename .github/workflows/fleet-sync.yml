@@ -4,7 +4,7 @@
 # One central repo loops all forks instead; forks stay pristine mirrors.
 #
 # Requires the FLEET_SYNC_TOKEN Actions secret: a fine-grained PAT with
-# Contents read-write AND Workflows read-write on every sync:true repo,
+# Contents read-write AND Workflows read-write on every sync: true fork,
 # including repos added after the token was created. github.token only
 # reaches this host repo. A contents-only token gets HTTP 422 from
 # merge-upstream when the commits touch .github/workflows, and a token whose
@@ -12,7 +12,7 @@
 # "Resource not accessible by personal access token" for a public fork
 # (acp-mock, pi-launcher and archify on 2026-10-18), 404 for one it cannot see.
 # doctor.sh reports such a run (bin/fleet-sync-last-run.sh).
-# repos.txt mirrors the manifest's sync: true list.
+# repos.txt mirrors the manifest's sync: true forks (not is_fork: false repos).
 # The loop lives in bin/fleet-sync-remote.sh so a failure is printed and does
 # not abort the rest of the list. The inline `bash -e` body used to exit
 # inside `out=$(gh repo sync ...)` before that line was logged.
