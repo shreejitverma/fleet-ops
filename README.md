@@ -72,9 +72,9 @@ It then verifies the cask version against the fork's `.release-please-manifest.j
 `doctor.sh` runs the same checks read-only with `--check`, and `tests/install_pi_launcher_test.sh` covers the decision logic with stubbed `brew`, `codesign`, and `spctl` in CI.
 If a sync lands a release commit before the tap publishes it, the reinstall fails and notifies once; rerun `bin/install-pi-launcher.sh` later, or let `up`'s `brew upgrade` catch up.
 
-GitHub Actions is disabled on the `acp-mock`, `pi-launcher`, and `runner-up` forks.
-Their upstream workflows commit to `main` on their own: release-please on push, and pi-launcher's daily Pi-pin cron auto-merges its release PR.
-On a mirror, either would diverge the fork and break ff-only sync.
+GitHub Actions is disabled on the `acp-mock`, `diagram-design`, `pi-launcher`, and `runner-up` forks.
+Their upstream workflows commit to `main` on their own: release-please on push, diagram-design's auto-bump version commit on every push, and pi-launcher's daily Pi-pin cron auto-merges its release PR.
+On a mirror, any of these would diverge the fork and break ff-only sync.
 Re-enable with `gh api -X PUT repos/shreejitverma/<repo>/actions/permissions -F enabled=true`.
 
 ## runner-up coordinator
