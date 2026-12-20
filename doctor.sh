@@ -3,7 +3,8 @@
 # Complements dotfiles-nix's ic-doctor (toolchain-wide); this one is
 # manifest-driven and covers exactly the fleet contract:
 #   repos present + on default branch + correct remotes (an is_fork: false own
-#     repo has only origin; an upstream remote on one is a warn)
+#     repo has only origin; an upstream remote on one is a warn; a push_remote
+#     entry must have that remote on the fork, and its origin may be the parent)
 #   identity resolves to Shreejit Verma <shreejitverma@gmail.com> everywhere
 #   no local user.email/user.name overrides
 #   every provides_bin resolves on PATH, duplicate copies on PATH are flagged
@@ -42,11 +43,12 @@ bad()  { printf '  FAIL  %s\n' "$*"; fail=1; }
 entries() {
   awk '
     function flush() {
-      if (name != "") printf "%s|%s|%s|%s|%s|%s\n", name, branch, upstream, kind, fork, bins
-      name = ""; branch = "main"; upstream = ""; kind = ""; fork = "true"; bins = ""
+      if (name != "") printf "%s|%s|%s|%s|%s|%s|%s\n", name, branch, upstream, kind, fork, push, bins
+      name = ""; branch = "main"; upstream = ""; kind = ""; fork = "true"; push = "origin"; bins = ""
     }
     /^- name:/           { flush(); name = $3 }
     /^  is_fork:/        { fork = $2 }
+    /^  push_remote:/    { push = $2 }
     /^  default_branch:/ { branch = $2 }
     /^  upstream:/       { upstream = $2 }
     /^  kind:/           { kind = $2 }
@@ -58,7 +60,7 @@ entries() {
 }
 
 echo "== repos, remotes, identity =="
-while IFS='|' read -r name branch upstream kind fork bins; do
+while IFS='|' read -r name branch upstream kind fork push bins; do
   d="$GH_ROOT/$name"
   if [ ! -d "$d/.git" ]; then bad "$name: not cloned at $d"; continue; fi
 
@@ -77,9 +79,27 @@ while IFS='|' read -r name branch upstream kind fork bins; do
     if [ -n "$u" ]; then
       warn "$name: own repo has an upstream remote ('$u'); is it a fork (is_fork)?"
     fi
-  else
+  elif [ "$push" = "origin" ]; then
     case "$o" in
       *github.com[:/]shreejitverma/"$name"*) ok "$name: origin is the fork" ;;
+      *) bad "$name: origin is '$o'" ;;
+    esac
+    case "$u" in
+      *github.com[:/]"${upstream%%/*}"/"${upstream##*/}"*) ok "$name: upstream is $upstream" ;;
+      *) bad "$name: upstream is '$u', manifest says $upstream" ;;
+    esac
+  else
+    # push_remote names where sync-forks publishes the fork, because origin
+    # may be the parent on purpose (no-mistakes opens pull requests against
+    # origin). That remote must be the fork; origin may be the fork or the parent.
+    pr=$(git -C "$d" remote get-url "$push" 2>/dev/null || echo "")
+    case "$pr" in
+      *github.com[:/]shreejitverma/"$name"*) ok "$name: $push (push remote) is the fork" ;;
+      *) bad "$name: push remote '$push' is '$pr', expected the fork (run: git -C $d remote add $push https://github.com/shreejitverma/$name.git)" ;;
+    esac
+    case "$o" in
+      *github.com[:/]shreejitverma/"$name"*) ok "$name: origin is the fork" ;;
+      *github.com[:/]"${upstream%%/*}"/"${upstream##*/}"*) ok "$name: origin is the parent (pull request target; pushes go to $push)" ;;
       *) bad "$name: origin is '$o'" ;;
     esac
     case "$u" in
@@ -104,7 +124,7 @@ while IFS='|' read -r name branch upstream kind fork bins; do
 done < <(entries)
 
 echo "== binaries on PATH =="
-while IFS='|' read -r name branch upstream kind fork bins; do
+while IFS='|' read -r name branch upstream kind fork push bins; do
   for b in $bins; do
     p=$(command -v "$b" 2>/dev/null || echo "")
     if [ -z "$p" ]; then bad "$b: not on PATH"; continue; fi
@@ -266,7 +286,7 @@ else
   warn "timeout not on PATH (brew install coreutils); smoke tests run without a 10s limit"
   run_limited() { "$@"; }
 fi
-while IFS='|' read -r name branch upstream kind fork bins; do
+while IFS='|' read -r name branch upstream kind fork push bins; do
   # Only kind: cli binaries answer --version/--help. Running arbitrary
   # utility scripts (dotfiles' up, sync-forks, note, ...) with junk args
   # EXECUTES them - never smoke-test anything but real CLIs.

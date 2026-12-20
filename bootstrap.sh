@@ -25,15 +25,16 @@ command -v git >/dev/null || { echo "git missing" >&2; exit 1; }
 command -v gh >/dev/null || { echo "gh missing (brew install gh; gh auth login)" >&2; exit 1; }
 gh auth status >/dev/null 2>&1 || { echo "gh not authenticated: run gh auth login" >&2; exit 1; }
 
-# Emit "name|upstream|install|bins" per manifest entry.
+# Emit "name|upstream|push_remote|install|bins" per manifest entry.
 entries() {
   awk '
     function flush() {
-      if (name != "") printf "%s|%s|%s|%s\n", name, upstream, install, bins
-      name = ""; upstream = ""; install = "none"; bins = ""
+      if (name != "") printf "%s|%s|%s|%s|%s\n", name, upstream, push, install, bins
+      name = ""; upstream = ""; push = "origin"; install = "none"; bins = ""
     }
     /^- name:/      { flush(); name = $3 }
     /^  upstream:/  { upstream = $2 }
+    /^  push_remote:/ { push = $2 }
     /^  install:/   { install = $0; sub(/^  install: */, "", install); gsub(/^"|"$/, "", install); gsub(/\\"/, "\"", install) }
     /^  provides_bin:/ {
       bins = $0; sub(/^  provides_bin: *\[/, "", bins); sub(/\].*/, "", bins); gsub(/,/, " ", bins)
@@ -45,7 +46,7 @@ entries() {
 log "===== bootstrap start ====="
 failures=""
 
-while IFS='|' read -r name upstream install bins; do
+while IFS='|' read -r name upstream push install bins; do
   d="$GH_ROOT/$name"
 
   # 1. Clone if missing.
@@ -65,6 +66,14 @@ while IFS='|' read -r name upstream install bins; do
     elif [ "$have" != "$want" ]; then
       log "[$name] NOTE: upstream is $have, manifest says $want (left as-is; fix manifest or remote)"
     fi
+  fi
+
+  # 2b. A push_remote other than origin must exist and point at the fork, or
+  #     sync-forks fails the repo; a fresh clone only has origin. Never repoint
+  #     an existing remote.
+  if [ "$push" != "origin" ] && ! git -C "$d" remote get-url "$push" >/dev/null 2>&1; then
+    git -C "$d" remote add "$push" "https://github.com/shreejitverma/$name.git"
+    log "[$name] added push remote $push -> shreejitverma/$name"
   fi
 
   # 3. Install only when a declared binary is missing (idempotency).
